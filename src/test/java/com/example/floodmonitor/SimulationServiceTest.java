@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -27,7 +28,8 @@ class SimulationServiceTest {
     void setUp() {
         stationRepository = new StationRepository();
         measurementRepository = new MeasurementRepository();
-        service = new SimulationService(stationRepository, measurementRepository);
+        service = new SimulationService(stationRepository, measurementRepository,
+                new MeasurementFeed(measurementRepository), Clock.systemUTC());
         // @Value greift ohne Spring nicht, daher manuell setzen
         ReflectionTestUtils.setField(service, "intervalMs", 10_000L);
     }
@@ -39,7 +41,7 @@ class SimulationServiceTest {
         s.setCriticalThreshold(4.5);
         stationRepository.save(s);
         measurementRepository.add("1", new Measurement(
-                timestamp, level, 10.0, 10.0, rain, 80.0, WarningLevel.NORMAL));
+                "1", timestamp, level, 10.0, 12.0, 10.0, rain, 80.0, StationStatus.ACTIVE, WarningLevel.NORMAL));
         return s;
     }
 

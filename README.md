@@ -1,78 +1,58 @@
-# Flood Monitor REST API – Starter Project
+# Flood Monitor: REST und gRPC
 
-## Learning Objectives
+Hochwasser-Frühwarnsystem mit simulierten Messstationen. Ein Spring-Boot-Server stellt dieselben Daten über **REST** (Port 8080, JSON/XML) und **gRPC** (Port 9090) bereit. Ein Python-Client nutzt die gRPC-Schnittstelle direkt.
 
-In this exercise you will learn how to:
+## Voraussetzungen
 
-1. Set up a basic **Spring Boot** REST application using **Gradle**.
-2. Create a **model class** (POJO) and understand JSON serialization.
-3. Build a **REST controller** and expose a `GET` endpoint.
-4. Test your REST API using a browser or a tool like **Postman** or **curl**.
+- Java 17 (Gradle-Wrapper liegt bei)
+- Python 3.11 oder neuer für den Client
 
----
+## Bauen und testen
 
-## Project Structure
-
-```
-src/main/java/com/example/floodmonitor/
-├── FloodMonitorApplication.java   ← Entry point
-├── model/
-│   └── Station.java               ← Data model (POJO)
-└── controller/
-    └── StationController.java     ← REST controller
+```bash
+./gradlew clean build
 ```
 
----
+Die Protobuf-Klassen und gRPC-Stubs entstehen dabei automatisch aus `src/main/proto/flood_monitor.proto`. `protoc` muss nicht installiert sein.
 
-## Running the Application
+## Server starten
 
-### Prerequisites
-- Java 17 or higher
-- No additional installation required (Gradle Wrapper included)
-
-### Start the application
 ```bash
 ./gradlew bootRun
 ```
 
-The server starts on **http://localhost:8080**.
+Anderer Port oder kürzeres Simulationsintervall:
 
-### Test the endpoint
-Open your browser or use curl:
 ```bash
-curl http://localhost:8080/api/v1/stations
+./gradlew bootRun --args='--grpc.server.port=9191 --simulation.interval=2000'
 ```
 
-Expected response (JSON array of stations):
-```json
-[
-  {
-    "id": "1",
-    "stationName": "Station Vienna",
-    "timestamp": "2024-01-15T10:00:00",
-    "waterLevel": 2.35,
-    "waterTemperature": 8.5,
-    "unit": "m"
-  },
-  ...
-]
+## Client starten
+
+Einmalig einrichten:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r client/requirements.txt
 ```
 
----
+Verwenden (die Python-Stubs werden beim ersten Start automatisch erzeugt):
 
-## Next Tasks
+```bash
+python client/flood_client.py stations
+python client/flood_client.py subscribe 1        # Abbruch mit Strg+C
+python client/flood_client.py shell              # interaktiver Modus
+python client/flood_client.py --server localhost:9191 stations
+```
 
-### Tasks 1
-- [ ] Run the application and verify the `/api/v1/stations` endpoint works.
-- [ ] Add a new field `waterFlow` (double) to the `Station` model. Verify the new field appears in the JSON response.
-- [ ] Add a new endpoint `GET /api/v1/stations/{id}` that returns a single station by its ID.
+## Dokumentation
 
-### Tasks 2
-- [ ] Add a `GET /api/v1/stations/count` endpoint that returns the number of stations as a plain integer.
-- [ ] Return an appropriate HTTP status code (`404 Not Found`) when a station with the given ID does not exist.
-- [ ] Add a `POST /api/v1/stations` endpoint that accepts a JSON body and adds a new station to the (in-memory) list.
-
-### Tasks 3
-- [ ] Add XML support: return XML instead of JSON when the client sends `Accept: application/xml`.
-- [ ] Integrate **Springdoc OpenAPI** (Swagger UI) to document your API.
-
+| Datei | Inhalt |
+|---|---|
+| [Doc/GRPC.md](Doc/GRPC.md) | gRPC: Architektur, API, Fehler, Streaming, Tests, Vergleich mit REST |
+| [Doc/Cheatsheet_GRPC.md](Doc/Cheatsheet_GRPC.md) | Antworten auf die Fragestellungen mit Quellen |
+| [Doc/Transcript_GRPC.txt](Doc/Transcript_GRPC.txt) | Konsolenmitschnitt des Python-Clients |
+| [Doc/PROMPTS.md](Doc/PROMPTS.md) | Dokumentation des KI-Einsatzes |
+| [Doc/Doc.md](Doc/Doc.md) | REST-Schnittstelle und Simulationsregeln (vorige Übung) |
+| [Doc/Fragestellungen.md](Doc/Fragestellungen.md) | Fragestellungen zur REST-Übung |

@@ -4,11 +4,14 @@ public class Station {
     private String id;
     private String stationName;
     private String river;
+    private Location location;
     private String unit = "m";
-    private StationStatus status = StationStatus.ACTIVE;
-    private double warningThreshold = 3.0;
-    private double criticalThreshold = 4.5;
-    private WarningLevel warningLevel = WarningLevel.UNKNOWN;
+    // volatile: wird von Simulator-, REST- und gRPC-Threads gleichzeitig verwendet
+    private volatile StationStatus status = StationStatus.ACTIVE;
+    private double normalWaterLevel = 1.5;
+    private volatile double warningThreshold = 3.0;
+    private volatile double criticalThreshold = 4.5;
+    private volatile WarningLevel warningLevel = WarningLevel.UNKNOWN;
 
     public Station() {}
 
@@ -18,6 +21,10 @@ public class Station {
     public void setStationName(String stationName) { this.stationName = stationName; }
     public String getRiver() { return river; }
     public void setRiver(String river) { this.river = river; }
+    public Location getLocation() { return location; }
+    public void setLocation(Location location) { this.location = location; }
+    public double getNormalWaterLevel() { return normalWaterLevel; }
+    public void setNormalWaterLevel(double normalWaterLevel) { this.normalWaterLevel = normalWaterLevel; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
     public StationStatus getStatus() { return status; }

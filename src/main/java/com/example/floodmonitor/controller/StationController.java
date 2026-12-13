@@ -5,6 +5,7 @@ import com.example.floodmonitor.model.Station;
 import com.example.floodmonitor.model.StationStatus;
 import com.example.floodmonitor.model.Statistics;
 import com.example.floodmonitor.model.WarningLevel;
+import com.example.floodmonitor.service.MonitoringService;
 import com.example.floodmonitor.service.SimulationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,12 +20,12 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class StationController {
 
-    private static final int MAX_LIMIT = 1000;
-
     private final SimulationService simulationService;
+    private final MonitoringService monitoringService;
 
-    public StationController(SimulationService simulationService) {
+    public StationController(SimulationService simulationService, MonitoringService monitoringService) {
         this.simulationService = simulationService;
+        this.monitoringService = monitoringService;
     }
 
     // ---------- Stationen ----------
@@ -97,13 +98,7 @@ public class StationController {
     @GetMapping(value = "/stations/{stationId}/measurements/latest",
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public Measurement getLatest(@PathVariable String stationId) {
-        Station s = requireStation(stationId);
-        Measurement m = simulationService.getLatestMeasurement(s);
-        if (m == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Station " + stationId + " hat noch keine Messung");
-        }
-        return m;
+        return monitoringService.getLatestMeasurement(stationId);
     }
 
     @GetMapping(value = "/stations/{stationId}/measurements",
@@ -114,17 +109,7 @@ public class StationController {
             @RequestParam(required = false) Instant to,
             @RequestParam(name = "warningLevel", required = false) WarningLevel warningLevel,
             @RequestParam(required = false) Integer limit) {
-        Station s = requireStation(stationId);
-
-        if (limit != null && (limit < 1 || limit > MAX_LIMIT)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "limit muss zwischen 1 und " + MAX_LIMIT + " liegen");
-        }
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "'from' darf nicht nach 'to' liegen");
-        }
-        return simulationService.filterMeasurements(s, from, to, warningLevel, limit);
+        return monitoringService.findMeasurements(stationId, from, to, warningLevel, limit);
     }
 
     @GetMapping(value = "/stations/{stationId}/statistics",
@@ -157,11 +142,6 @@ public class StationController {
     // ---------- Hilfsmethode ----------
 
     private Station requireStation(String stationId) {
-        Station s = simulationService.findById(stationId);
-        if (s == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    "Station mit der ID " + stationId + " existiert nicht");
-        }
-        return s;
+        return monitoringService.getStation(stationId);
     }
 }

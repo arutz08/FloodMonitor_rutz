@@ -2,6 +2,7 @@ package com.example.floodmonitor.controller;
 
 import com.example.floodmonitor.model.Measurement;
 import com.example.floodmonitor.model.Station;
+import com.example.floodmonitor.model.StationStatus;
 import com.example.floodmonitor.model.WarningLevel;
 import com.example.floodmonitor.repository.MeasurementRepository;
 import com.example.floodmonitor.repository.StationRepository;
@@ -49,10 +50,11 @@ class StationControllerTest {
                 WarningLevel.CRITICAL, WarningLevel.NORMAL};
         for (int i = 0; i < levels.length; i++) {
             measurementRepository.add("1", new Measurement(
-                    T0.plus(i, ChronoUnit.HOURS), levels[i], 10.0, levels[i] * 10, 0.0, 80.0, warn[i]));
+                    "1", T0.plus(i, ChronoUnit.HOURS), levels[i], 10.0, 12.0, levels[i] * 10, 0.0, 80.0,
+                    StationStatus.ACTIVE, warn[i]));
         }
         measurementRepository.add("2", new Measurement(
-                T0, 1.0, 10.0, 10.0, 0.0, 80.0, WarningLevel.NORMAL));
+                "2", T0, 1.0, 10.0, 12.0, 10.0, 0.0, 80.0, StationStatus.ACTIVE, WarningLevel.NORMAL));
     }
 
     private Station station(String id, String name, String river) {

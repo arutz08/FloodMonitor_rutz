@@ -93,6 +93,7 @@ Alle `simulation.interval` Millisekunden erzeugt der Simulator für jede Station
 | **Wasserstand** | `neu = alt + Niederschlag × 0,02 − (alt − 1,5) × 0,05 + Rauschen`. Regen erhöht den Pegel, der Rückfluss zieht ihn zum Normalwert 1,5 m, das Rauschen (σ = 0,03) sorgt für kleine Schwankungen. Der Wert ist mindestens 0. |
 | **Durchfluss** | `12 × Wasserstand^1,5` in m³/s. Ein höherer Pegel bedeutet also immer mehr Durchfluss. |
 | **Wassertemperatur** | Driftet pro Messung leicht (σ = 0,1 °C), begrenzt auf 0 bis 30 °C. |
+| **Lufttemperatur** | Driftet pro Messung leicht (σ = 0,2 °C), begrenzt auf -20 bis 40 °C. |
 | **Akkustand** | Sinkt pro Messung um 0,2 bis 0,8 %, bleibt zwischen 0 und 100 %. |
 | **Wartung** | Unter 10 % Akku wechselt die Station auf `MAINTENANCE`. Pro Intervall wird der Akku um 20 % geladen, ab 80 % ist die Station wieder `ACTIVE`. Während der Wartung bleiben die Wasserwerte unverändert, die Messung hat die Warnstufe `UNKNOWN`. |
 | **Deaktiviert / ausgefallen** | Stationen mit Status `DISABLED` oder `FAILED` erhalten **keine** neuen Messungen. |
@@ -194,6 +195,8 @@ curl http://localhost:8080/api/v1/stations
     "id": "1",
     "stationName": "Station Vienna",
     "river": "Donau",
+    "location": { "latitude": 48.2082, "longitude": 16.3738 },
+    "normalWaterLevel": 1.5,
     "unit": "m",
     "status": "ACTIVE",
     "warningThreshold": 3.0,
@@ -215,6 +218,11 @@ curl -H "Accept: application/xml" http://localhost:8080/api/v1/stations
     <id>1</id>
     <stationName>Station Vienna</stationName>
     <river>Donau</river>
+    <location>
+      <latitude>48.2082</latitude>
+      <longitude>16.3738</longitude>
+    </location>
+    <normalWaterLevel>1.5</normalWaterLevel>
     <unit>m</unit>
     <status>ACTIVE</status>
     <warningThreshold>3.0</warningThreshold>
@@ -318,12 +326,15 @@ curl http://localhost:8080/api/v1/stations/1/measurements/latest
 
 ```json
 {
+  "stationId": "1",
   "timestamp": "2026-10-12T09:23:56.123456Z",
   "waterLevel": 1.45,
   "waterTemperature": 13.3,
+  "airTemperature": 12.1,
   "waterFlow": 21.0,
   "precipitation": 0.0,
   "batteryLevel": 69.1,
+  "status": "ACTIVE",
   "warningLevel": "NORMAL"
 }
 ```
@@ -336,12 +347,15 @@ curl -H "Accept: application/xml" http://localhost:8080/api/v1/stations/1/measur
 
 ```xml
 <Measurement>
+  <stationId>1</stationId>
   <timestamp>2026-10-12T09:23:56.123456Z</timestamp>
   <waterLevel>1.45</waterLevel>
   <waterTemperature>13.3</waterTemperature>
+  <airTemperature>12.1</airTemperature>
   <waterFlow>21.0</waterFlow>
   <precipitation>0.0</precipitation>
   <batteryLevel>69.1</batteryLevel>
+  <status>ACTIVE</status>
   <warningLevel>NORMAL</warningLevel>
 </Measurement>
 ```

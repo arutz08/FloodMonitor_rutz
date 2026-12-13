@@ -1,5 +1,6 @@
 package com.example.floodmonitor.service;
 
+import com.example.floodmonitor.model.Location;
 import com.example.floodmonitor.model.Measurement;
 import com.example.floodmonitor.model.Station;
 import com.example.floodmonitor.model.StationStatus;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,14 +29,20 @@ public class SimulationService {
             "Station Graz", "Station Innsbruck"
     };
     private static final String[] RIVERS = {"Donau", "Donau", "Salzach", "Mur", "Inn"};
+    private static final Location[] LOCATIONS = {
+            new Location(48.2082, 16.3738), new Location(48.3069, 14.2858),
+            new Location(47.8095, 13.0550), new Location(47.0707, 15.4395),
+            new Location(47.2692, 11.4041)
+    };
 
-    private static final double BASE_LEVEL = 1.5;      // normaler Wasserstand (m)
     private static final double FLOW_FACTOR = 12.0;    // Durchfluss = 12 * h^1.5 (m³/s)
     private static final double LOW_BATTERY = 10.0;    // darunter -> MAINTENANCE
 
     private final Random random = new Random();
     private final StationRepository stationRepository;
     private final MeasurementRepository measurementRepository;
+    private final MeasurementFeed measurementFeed;
+    private final Clock clock;
 
     @Value("${simulation.interval:10000}")
     private long intervalMs;
@@ -43,9 +51,13 @@ public class SimulationService {
     private boolean enabled;
 
     public SimulationService(StationRepository stationRepository,
-                             MeasurementRepository measurementRepository) {
+                             MeasurementRepository measurementRepository,
+                             MeasurementFeed measurementFeed,
+                             Clock clock) {
         this.stationRepository = stationRepository;
         this.measurementRepository = measurementRepository;
+        this.measurementFeed = measurementFeed;
+        this.clock = clock;
     }
 
     @PostConstruct
@@ -61,6 +73,11 @@ public class SimulationService {
     @Scheduled(fixedRateString = "${simulation.interval:10000}")
     public void simulate() {
         if (!enabled) return;   // in Tests abgeschaltet
+        simulateStep();
+    }
+
+    /** Ein einzelner Simulationsschritt, in Tests direkt aufrufbar. */
+    public void simulateStep() {
         for (Station s : stationRepository.findAll()) {
             switch (s.getStatus()) {
                 case ACTIVE -> simulateMeasurement(s);
@@ -84,15 +101,16 @@ public class SimulationService {
 
         // Wasserstand baut auf dem vorherigen Wert auf
         double level = prev.waterLevel();
-        level += rain * 0.02 - (level - BASE_LEVEL) * 0.05 + random.nextGaussian() * 0.03;
+        level += rain * 0.02 - (level - s.getNormalWaterLevel()) * 0.05 + random.nextGaussian() * 0.03;
         level = round(Math.max(0.0, level), 2);
 
         double flow = round(FLOW_FACTOR * Math.pow(level, 1.5), 1);
         double temp = round(clamp(prev.waterTemperature() + random.nextGaussian() * 0.1, 0.0, 30.0), 1);
+        double airTemp = round(clamp(prev.airTemperature() + random.nextGaussian() * 0.2, -20.0, 40.0), 1);
         double battery = round(clamp(prev.batteryLevel() - (0.2 + random.nextDouble() * 0.6), 0.0, 100.0), 1);
 
-        measurementRepository.add(s.getId(), new Measurement(
-                Instant.now(), level, temp, flow, rain, battery, levelFor(s, level, rain)));
+        measurementFeed.record(new Measurement(s.getId(), clock.instant(), level, temp, airTemp,
+                flow, rain, battery, StationStatus.ACTIVE, levelFor(s, level, rain)));
 
         if (battery < LOW_BATTERY) {
             s.setStatus(StationStatus.MAINTENANCE);
@@ -104,9 +122,9 @@ public class SimulationService {
         Measurement prev = getLatestMeasurement(s);
         if (prev == null) return;
         double battery = round(Math.min(100.0, prev.batteryLevel() + 20.0), 1);
-        measurementRepository.add(s.getId(), new Measurement(
-                Instant.now(), prev.waterLevel(), prev.waterTemperature(),
-                prev.waterFlow(), prev.precipitation(), battery, WarningLevel.UNKNOWN));
+        measurementFeed.record(new Measurement(s.getId(), clock.instant(), prev.waterLevel(),
+                prev.waterTemperature(), prev.airTemperature(), prev.waterFlow(), prev.precipitation(),
+                battery, StationStatus.MAINTENANCE, WarningLevel.UNKNOWN));
         if (battery >= 80.0) {
             s.setStatus(StationStatus.ACTIVE);
         }
@@ -128,7 +146,16 @@ public class SimulationService {
 
     /** Aktuelle Warnstufe der Station. */
     public WarningLevel calculateWarningLevel(Station s) {
+        return effectiveLevel(s, getLatestMeasurement(s));
+    }
+
+    /** Letzte Messung mit der jetzt gültigen Warnstufe der Station, {@code null} ohne Messung. */
+    public Measurement getLatestWithEffectiveLevel(Station s) {
         Measurement m = getLatestMeasurement(s);
+        return m == null ? null : m.withWarningLevel(effectiveLevel(s, m));
+    }
+
+    private WarningLevel effectiveLevel(Station s, Measurement m) {
         if (s.getStatus() != StationStatus.ACTIVE || !isCurrent(m)) {
             return WarningLevel.UNKNOWN;
         }
@@ -137,7 +164,7 @@ public class SimulationService {
 
     private boolean isCurrent(Measurement m) {
         return m != null && m.timestamp() != null
-                && Duration.between(m.timestamp(), Instant.now()).toMillis() <= 3 * intervalMs;
+                && Duration.between(m.timestamp(), clock.instant()).toMillis() <= 3 * intervalMs;
     }
 
     // ---------- Abfragen ----------
@@ -147,7 +174,10 @@ public class SimulationService {
     }
 
     public List<Station> filterStations(String river, Boolean isActive, WarningLevel level) {
-        return stationRepository.findAll().stream()
+        List<Station> stations = stationRepository.findAll();
+        // neu berechnen: eine Messung kann seit dem letzten Simulationsschritt veraltet sein
+        stations.forEach(s -> s.setWarningLevel(calculateWarningLevel(s)));
+        return stations.stream()
                 .filter(s -> river == null || river.equalsIgnoreCase(s.getRiver()))
                 .filter(s -> isActive == null || (s.getStatus() == StationStatus.ACTIVE) == isActive)
                 .filter(s -> level == null || s.getWarningLevel() == level)
@@ -197,7 +227,9 @@ public class SimulationService {
     }
 
     public Station findById(String id) {
-        return stationRepository.findById(id).orElse(null);
+        Station s = stationRepository.findById(id).orElse(null);
+        if (s != null) s.setWarningLevel(calculateWarningLevel(s));
+        return s;
     }
 
     public Station addStation(Station station) {
@@ -238,15 +270,19 @@ public class SimulationService {
             s.setId(String.valueOf(i + 1));
             s.setStationName(STATION_NAMES[i]);
             s.setRiver(RIVERS[i]);
+            s.setLocation(LOCATIONS[i]);
 
             double level = round(0.5 + random.nextDouble() * 2.0, 2);
-            measurementRepository.add(s.getId(), new Measurement(
-                    Instant.now(),
+            measurementFeed.record(new Measurement(
+                    s.getId(),
+                    clock.instant(),
                     level,
                     round(4.0 + random.nextDouble() * 16.0, 1),
+                    round(5.0 + random.nextDouble() * 20.0, 1),
                     round(FLOW_FACTOR * Math.pow(level, 1.5), 1),
                     0.0,
                     round(60.0 + random.nextDouble() * 40.0, 1),
+                    StationStatus.ACTIVE,
                     levelFor(s, level, 0.0)));
             generated.add(s);
         }
