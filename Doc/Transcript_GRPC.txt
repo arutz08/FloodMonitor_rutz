@@ -1,0 +1,115 @@
+Konsolenmitschnitt vom 2026-12-13, Server mit SIMULATION_INTERVAL=2000
+
+$ python client/flood_client.py stations
+ID     Name                 Fluss           Aktiv  Status       Warnstufe
+1      Station Vienna       Donau           ja     ONLINE       NORMAL
+2      Station Linz         Donau           ja     ONLINE       NORMAL
+3      Station Salzburg     Salzach         ja     ONLINE       NORMAL
+4      Station Graz         Mur             ja     ONLINE       NORMAL
+5      Station Innsbruck    Inn             ja     ONLINE       NORMAL
+
+$ python client/flood_client.py stations --river Donau --active
+ID     Name                 Fluss           Aktiv  Status       Warnstufe
+1      Station Vienna       Donau           ja     ONLINE       NORMAL
+2      Station Linz         Donau           ja     ONLINE       NORMAL
+
+$ python client/flood_client.py stations --no-active
+Keine passenden Stationen.
+
+$ python client/flood_client.py station 1
+Station 1: Station Vienna
+  Fluss:     Donau
+  Position:  48.2082, 16.3738
+  Pegel cm:  normal 150, Warnung 300, kritisch 450
+  Aktiv:     ja (ONLINE)
+  Warnstufe: NORMAL
+
+$ python client/flood_client.py latest 1
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:27:47      202.0        34.5         0.0      9.6    81.4 ONLINE       NORMAL
+
+$ python client/flood_client.py subscribe 1 --count 3
+Abonnement für Station 1 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:27:49      199.0        33.7         0.0      9.6    80.9 ONLINE       NORMAL
+1        2026-12-13 16:27:51      196.0        32.9         0.0      9.1    80.4 ONLINE       NORMAL
+1        2026-12-13 16:27:53      195.0        32.7         0.0      8.9    79.8 ONLINE       NORMAL
+Abonnement beendet.
+
+$ python client/flood_client.py subscribe 1 --duration 5
+Abonnement für Station 1 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:27:55      192.0        31.9         0.0      9.3    79.2 ONLINE       NORMAL
+1        2026-12-13 16:27:57      190.0        31.4         0.0      9.1    78.9 ONLINE       NORMAL
+Deadline nach 5 s erreicht, Abonnement beendet.
+
+$ python client/flood_client.py history 1 --limit 3
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:27:53      195.0        32.7         0.0      8.9    79.8 ONLINE       NORMAL
+1        2026-12-13 16:27:55      192.0        31.9         0.0      9.3    79.2 ONLINE       NORMAL
+1        2026-12-13 16:27:57      190.0        31.4         0.0      9.1    78.9 ONLINE       NORMAL
+
+$ python client/flood_client.py history 1 --level CRITICAL
+Keine passenden Messungen.
+
+$ python client/flood_client.py alerts
+Keine passenden Messungen.
+
+(Schwellwert von Station 2 per REST gesenkt, Station 3 deaktiviert)
+$ python client/flood_client.py alerts
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+2        2026-12-13 16:27:59      194.0        32.4         0.0      6.0    95.7 ONLINE       WARNING
+
+$ python client/flood_client.py stations --no-active
+ID     Name                 Fluss           Aktiv  Status       Warnstufe
+3      Station Salzburg     Salzach         nein   OFFLINE      UNKNOWN
+
+$ python client/flood_client.py station 999
+Nicht gefunden: Station mit der ID 999 existiert nicht [NOT_FOUND]
+
+$ python client/flood_client.py latest ''
+Ungültige Anfrage: Die Stations-ID fehlt [INVALID_ARGUMENT]
+
+$ python client/flood_client.py history 1 --limit 5000
+Ungültige Anfrage: limit muss zwischen 1 und 1000 liegen [INVALID_ARGUMENT]
+
+$ python client/flood_client.py history 1 --from 2026-05-02T00:00:00Z --to 2026-05-01T00:00:00Z
+Ungültige Anfrage: 'from' darf nicht nach 'to' liegen [INVALID_ARGUMENT]
+
+$ python client/flood_client.py alerts --level NORMAL
+Ungültige Anfrage: Warnungen können nur nach WARNING oder CRITICAL gefiltert werden [INVALID_ARGUMENT]
+
+$ python client/flood_client.py --server localhost:9999 stations
+Server nicht erreichbar [UNAVAILABLE]
+
+$ python client/flood_client.py subscribe 999
+Abonnement für Station 999 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+Nicht gefunden: Station mit der ID 999 existiert nicht [NOT_FOUND]
+
+$ python client/flood_client.py subscribe 1     (Abbruch mit Strg+C)
+Abonnement für Station 1 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:28:03      186.0        30.4         0.0      9.3    77.0 ONLINE       NORMAL
+1        2026-12-13 16:28:05      190.0        31.4         0.0      9.5    76.2 ONLINE       NORMAL
+
+Abonnement abgebrochen, der Server läuft weiter.
+
+$ python client/flood_client.py shell     (Eingaben: latest 1, subscribe 1 --count 1 (2x), foo, alerts, exit)
+Befehle: stations, station, latest, history, alerts, subscribe, exit (Details: BEFEHL -h)
+flood> Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:28:05      190.0        31.4         0.0      9.5    76.2 ONLINE       NORMAL
+flood> Abonnement für Station 1 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:28:07      188.0        30.9         0.0      9.5    75.5 ONLINE       NORMAL
+Abonnement beendet.
+flood> Abonnement für Station 1 gestartet, Abbruch mit Strg+C.
+Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+1        2026-12-13 16:28:09      189.0        31.2         0.0      9.8    74.8 ONLINE       NORMAL
+Abonnement beendet.
+flood> usage: BEFEHL ...
+: error: argument BEFEHL: invalid choice: 'foo' (choose from 'stations', 'station', 'latest', 'history', 'alerts', 'subscribe')
+flood> Station  Zeitpunkt (UTC)       Pegel cm  Abfl. m³/s  Regen mm/h  Luft °C  Akku % Status       Warnstufe
+2        2026-12-13 16:28:09      179.0        28.7         0.0      6.4    93.7 ONLINE       WARNING
+4        2026-12-13 16:28:09      309.0        65.2         8.9     15.9    81.8 ONLINE       WARNING
+flood> 

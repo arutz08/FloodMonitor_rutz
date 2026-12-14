@@ -1,0 +1,11 @@
+# Build und IDE
+.gradle/
+build/
+.idea/
+*.iml
+.DS_Store
+
+# Python-Client
+__pycache__/
+.venv/
+client/generated/
