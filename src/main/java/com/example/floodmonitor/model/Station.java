@@ -6,7 +6,7 @@ public class Station {
     private String river;
     private Location location;
     private String unit = "m";
-    // volatile: wird von Simulator-, REST- und gRPC-Threads gleichzeitig verwendet
+    // volatile: used concurrently by simulator, REST and gRPC threads
     private volatile StationStatus status = StationStatus.ACTIVE;
     private double normalWaterLevel = 1.5;
     private volatile double warningThreshold = 3.0;

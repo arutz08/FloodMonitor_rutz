@@ -15,8 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Zentrale Fehlerbehandlung für alle RPCs, das Gegenstück zum GlobalExceptionHandler
- * der REST-Schnittstelle. Interne Details werden nur geloggt, nie übertragen.
+ * Central error handling for all RPCs, the counterpart of the GlobalExceptionHandler
+ * of the REST interface. Internal details are only logged, never sent to the client.
  */
 @Component
 public class GrpcExceptionInterceptor implements ServerInterceptor {
@@ -50,7 +50,7 @@ public class GrpcExceptionInterceptor implements ServerInterceptor {
         }
         return new SimpleForwardingServerCallListener<>(delegate) {
             @Override public void onMessage(ReqT message) { guard(() -> super.onMessage(message)); }
-            // Bei Unary- und Server-Streaming-RPCs läuft die Service-Methode in onHalfClose
+            // For unary and server-streaming RPCs the service method runs inside onHalfClose
             @Override public void onHalfClose() { guard(super::onHalfClose); }
             @Override public void onReady() { guard(super::onReady); }
 
@@ -64,7 +64,7 @@ public class GrpcExceptionInterceptor implements ServerInterceptor {
         };
     }
 
-    /** Verhindert ein zweites close(), falls der Aufruf beim Fehler schon beendet war. */
+    /** Prevents a second close() if the call had already ended when the error occurred. */
     private static final class CloseOnceCall<ReqT, RespT> extends SimpleForwardingServerCall<ReqT, RespT> {
         private boolean closed;
 

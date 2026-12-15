@@ -57,8 +57,8 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.doThrow;
 
 /**
- * Ruft den Service über generierte Stubs und einen In-Process-Server auf. Daten und Uhr
- * sind fest vorgegeben, der Simulator läuft nur auf ausdrücklichen Aufruf.
+ * Calls the service through generated stubs and an in-process server. Data and clock
+ * are fixed, the simulator only runs when it is called explicitly.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -93,9 +93,9 @@ class FloodMonitorGrpcIntegrationTest {
     private FloodMonitorServiceGrpc.FloodMonitorServiceStub asyncStub;
 
     /**
-     * Station 1 (Donau, aktiv): 5 stündliche Messungen von 08:00 bis 12:00 Uhr.
-     * Station 2 (Donau, aktiv): eine kritische Messung um 12:00 Uhr.
-     * Station 3 (Mur, deaktiviert): keine Messung.
+     * Station 1 (Donau, active): 5 hourly measurements from 08:00 to 12:00.
+     * Station 2 (Donau, active): one critical measurement at 12:00.
+     * Station 3 (Mur, disabled): no measurement.
      */
     @BeforeEach
     void setUp() throws Exception {
@@ -128,15 +128,15 @@ class FloodMonitorGrpcIntegrationTest {
         await().until(() -> feed.subscriptionCount() == 0);
     }
 
-    // ---------- Stationen ----------
+    // ---------- Stations ----------
 
-    // 1. Alle Stationen
+    // 1. All stations
     @Test
     void listStations_returnsAll() {
         assertThat(stationIds(ListStationsRequest.getDefaultInstance())).containsExactly("1", "2", "3");
     }
 
-    // 2. Existierende Station
+    // 2. Existing station
     @Test
     void getStation_existing() {
         Station s = stub.getStation(GetStationRequest.newBuilder().setStationId("1").build());
@@ -148,7 +148,7 @@ class FloodMonitorGrpcIntegrationTest {
         assertThat(s.getCriticalWaterLevel()).isEqualTo(450.0);
     }
 
-    // 3. Unbekannte und fehlende Station
+    // 3. Unknown station and missing ID
     @Test
     void getStation_unknown() {
         assertStatus(Status.Code.NOT_FOUND,
@@ -161,7 +161,7 @@ class FloodMonitorGrpcIntegrationTest {
                 () -> stub.getStation(GetStationRequest.getDefaultInstance()));
     }
 
-    // 7. Weggelassener Filter ist etwas anderes als isActive = false
+    // 7. An omitted filter is different from isActive = false
     @Test
     void listStations_distinguishesOmittedIsActiveFromFalse() {
         assertThat(stationIds(ListStationsRequest.getDefaultInstance())).hasSize(3);
@@ -190,9 +190,9 @@ class FloodMonitorGrpcIntegrationTest {
                 ListStationsRequest.newBuilder().setWarningLevelValue(99).build()));
     }
 
-    // ---------- Messungen ----------
+    // ---------- Measurements ----------
 
-    // 4. Aktuellster Messwert
+    // 4. Latest measurement
     @Test
     void getLatestMeasurement() {
         Measurement m = latest("1");
@@ -206,7 +206,7 @@ class FloodMonitorGrpcIntegrationTest {
         assertStatus(Status.Code.NOT_FOUND, () -> latest("3"));
     }
 
-    // 5. Zeitraum, beide Grenzen inklusive
+    // 5. Period, both bounds inclusive
     @Test
     void listMeasurements_filtersByPeriod() {
         assertThat(levels(history().setFromTime(FloodMonitorMapper.toProto(T0.plus(Duration.ofHours(1))))
@@ -214,7 +214,7 @@ class FloodMonitorGrpcIntegrationTest {
                 .containsExactly(200.0, 320.0, 480.0);
     }
 
-    // 6. from nach to
+    // 6. from after to
     @Test
     void listMeasurements_rejectsFromAfterTo() {
         assertStatus(Status.Code.INVALID_ARGUMENT, () -> levels(history()
@@ -227,7 +227,7 @@ class FloodMonitorGrpcIntegrationTest {
                 .containsExactly(320.0);
     }
 
-    // 9. Standardlimit und erlaubter Bereich
+    // 9. Default limit and allowed range
     @Test
     void listMeasurements_appliesDefaultLimitAndReturnsNewest() {
         for (int i = 1; i <= 120; i++) {
@@ -244,22 +244,22 @@ class FloodMonitorGrpcIntegrationTest {
         assertStatus(Status.Code.INVALID_ARGUMENT, () -> levels(history().setLimit(limit)));
     }
 
-    // 10. Keine Treffer sind kein Fehler
+    // 10. No matches are not an error
     @Test
     void listMeasurements_emptyWhenNothingMatches() {
         assertThat(levels(history().setFromTime(FloodMonitorMapper.toProto(NOW.plusSeconds(1))))).isEmpty();
     }
 
-    // ---------- Warnstufen und Warnungen ----------
+    // ---------- Warning levels and alerts ----------
 
-    // 8. Warnstufen inklusive Grenzwerte, über die Schnittstelle geprüft
+    // 8. Warning levels including boundaries, checked through the interface
     @ParameterizedTest
     @CsvSource({
             "2.99, 0.0,  WARNING_LEVEL_NORMAL",
             "3.0,  0.0,  WARNING_LEVEL_WARNING",
             "4.49, 0.0,  WARNING_LEVEL_WARNING",
             "4.5,  0.0,  WARNING_LEVEL_CRITICAL",
-            // Zusatzregel: ab 15 mm/h Regen gilt WARNING schon ab 80 % des Warnwerts
+            // Additional rule: from 15 mm/h of rain, WARNING already applies at 80 % of the warning threshold
             "2.5,  15.0, WARNING_LEVEL_WARNING",
             "2.5,  14.9, WARNING_LEVEL_NORMAL",
             "2.39, 15.0, WARNING_LEVEL_NORMAL"
@@ -288,7 +288,7 @@ class FloodMonitorGrpcIntegrationTest {
                 .setWarningLevel(WarningLevel.WARNING_LEVEL_NORMAL).build()));
     }
 
-    // Veraltet ist eine Messung, die älter als 3 Intervalle ist (im Testprofil 3 Stunden)
+    // A measurement older than 3 intervals is outdated (3 hours in the test profile)
     @Test
     void listAlerts_ignoresOutdatedMeasurement() {
         clock.advance(Duration.ofHours(3));
@@ -299,7 +299,7 @@ class FloodMonitorGrpcIntegrationTest {
 
     // ---------- Streaming ----------
 
-    // 11. Mehrere neue Messungen, keine historischen
+    // 11. Several new measurements, no historical ones
     @Test
     void subscribe_deliversOnlyNewMeasurementsInOrder() {
         Recorder recorder = subscribe(subscription("1"));
@@ -334,13 +334,15 @@ class FloodMonitorGrpcIntegrationTest {
         assertThat(feed.subscriptionCount()).isEqualTo(1);
     }
 
-    // 12. Andere Stationen und Warnstufen werden ausgefiltert
+    // 12. Other stations and warning levels are filtered out
     @Test
     void subscribe_excludesOtherStationsAndLevels() {
         Recorder recorder = subscribe(subscription("1")
                 .setWarningLevel(WarningLevel.WARNING_LEVEL_CRITICAL));
-        feed.record(measurement("2", NOW.plusSeconds(1), 5.1));   // andere Station
-        feed.record(measurement("1", NOW.plusSeconds(2), 1.0));   // andere Warnstufe
+        // Other station
+        feed.record(measurement("2", NOW.plusSeconds(1), 5.1));
+        // Other warning level
+        feed.record(measurement("1", NOW.plusSeconds(2), 1.0));
         feed.record(measurement("1", NOW.plusSeconds(3), 4.9));
         await().until(() -> !recorder.values.isEmpty());
         assertThat(recorder.levels()).containsExactly(490.0);
@@ -357,7 +359,7 @@ class FloodMonitorGrpcIntegrationTest {
         assertThat(feed.subscriptionCount()).isZero();
     }
 
-    // 13. Abbruch durch den Client entfernt das Abonnement
+    // 13. Client cancellation removes the subscription
     @Test
     void subscribe_isRemovedAfterClientCancellation() {
         Recorder recorder = subscribe(subscription("1"));
@@ -384,7 +386,8 @@ class FloodMonitorGrpcIntegrationTest {
 
     @Test
     void subscribe_endsSlowClientWithoutAffectingOthers() {
-        Recorder slow = new Recorder(false);   // fordert keine Nachrichten an
+        // Does not request any messages
+        Recorder slow = new Recorder(false);
         asyncStub.subscribeMeasurements(subscription("1").build(), slow);
         await().until(() -> feed.subscriptionCount() == 1);
         Recorder fast = subscribe(subscription("1"));
@@ -394,7 +397,8 @@ class FloodMonitorGrpcIntegrationTest {
             int expected = i;
             await().until(() -> fast.values.size() == expected);
         }
-        assertThat(feed.subscriptionCount()).isEqualTo(2);      // genau voll ist noch erlaubt
+        // Exactly full is still allowed
+        assertThat(feed.subscriptionCount()).isEqualTo(2);
 
         feed.record(measurement("1", NOW.plusSeconds(100), 1.0));
 
@@ -413,9 +417,9 @@ class FloodMonitorGrpcIntegrationTest {
         assertThat(feed.subscriptionCount()).isZero();
     }
 
-    // ---------- Deadline und interne Fehler ----------
+    // ---------- Deadline and internal errors ----------
 
-    // 14. Absichtlich verzögerter Aufruf
+    // 14. Deliberately delayed call
     @Test
     void unaryCall_exceedsDeadline() {
         delay.millis = 1000;
@@ -431,7 +435,7 @@ class FloodMonitorGrpcIntegrationTest {
         assertThat(e.getMessage()).doesNotContain("geheim").doesNotContain("IllegalState");
     }
 
-    // ---------- Hilfsmethoden ----------
+    // ---------- Helper methods ----------
 
     private void station(String id, String river, StationStatus status) {
         com.example.floodmonitor.model.Station s = new com.example.floodmonitor.model.Station();
@@ -476,7 +480,7 @@ class FloodMonitorGrpcIntegrationTest {
         return SubscribeMeasurementsRequest.newBuilder().setStationId(id);
     }
 
-    /** Startet ein Abonnement und wartet, bis es am Server registriert ist. */
+    /** Starts a subscription and waits until it is registered on the server. */
     private Recorder subscribe(SubscribeMeasurementsRequest.Builder request) {
         int before = feed.subscriptionCount();
         Recorder recorder = new Recorder(true);
@@ -492,7 +496,7 @@ class FloodMonitorGrpcIntegrationTest {
         return e;
     }
 
-    /** Zeichnet einen Stream auf. Ohne autoRead verhält er sich wie ein blockierter Client. */
+    /** Records a stream. Without autoRead it behaves like a blocked client. */
     private static class Recorder implements ClientResponseObserver<SubscribeMeasurementsRequest, Measurement> {
         final List<Measurement> values = new CopyOnWriteArrayList<>();
         final boolean autoRead;
@@ -515,7 +519,7 @@ class FloodMonitorGrpcIntegrationTest {
         Status.Code code() { return Status.fromThrowable(error).getCode(); }
     }
 
-    /** Verzögert Aufrufe, um Deadlines gezielt ablaufen zu lassen. */
+    /** Delays calls so that deadlines expire on purpose. */
     private static class DelayInterceptor implements ServerInterceptor {
         volatile long millis;
 

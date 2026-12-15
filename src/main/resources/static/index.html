@@ -300,7 +300,7 @@
     <span id="errorMsg"></span>
 </div>
 
-<!-- Steuerung & Filter -->
+<!-- Controls & Filters -->
 <div class="card">
     <div class="controls-grid">
         <div class="form-group">
@@ -364,7 +364,7 @@
     </div>
 </div>
 
-<!-- Aktuellste Messung -->
+<!-- Latest measurement -->
 <div class="card">
     <div class="card-header">
         <h2><i class="fa-solid fa-gauge-high"></i> Aktuellster Messwert</h2>
@@ -375,7 +375,7 @@
     </div>
 </div>
 
-<!-- Historische Daten -->
+<!-- Historical data -->
 <div class="card">
     <div class="card-header">
         <h2><i class="fa-solid fa-clock-rotate-left"></i> Historische Messwerte</h2>
@@ -402,9 +402,9 @@
 </div>
 
 <script>
-    // Globale Speicherung der Messdaten
+    // Global storage of the measurement data
     let currentMeasurements = [];
-    // Zähler, damit nur die neueste Anfrage das UI aktualisieren darf
+    // Counter so that only the newest request may update the UI
     let requestSeq = 0;
 
     $(document).ready(function () {
@@ -413,7 +413,8 @@
         $("#stationSelect").change(loadAllData);
         $("#btnFilter").click(loadAllData);
         $("#formatSelect").change(loadAllData);
-        $("#warningSelect").change(loadAllData);   // serverseitig gefiltert
+        // Filtered on the server
+        $("#warningSelect").change(loadAllData);
         $("#sortSelect").change(applySortAndRender);
 
         $("#btnReset").click(function () {
@@ -471,7 +472,7 @@
         const dataType = format === "application/xml" ? "xml" : "json";
         $("#loadingSpinner").show();
 
-        // Query-Parameter für die Historie
+        // Query parameters for the history
         const params = [];
         const from = $("#fromInput").val();
         const to = $("#toInput").val();
@@ -485,7 +486,7 @@
 
         updateFilterHint(from, to);
 
-        // 1. Neuester Messwert
+        // 1. Latest measurement
         const latestReq = $.ajax({
             url: `/api/v1/stations/${stationId}/measurements/latest`,
             type: "GET",
@@ -500,7 +501,7 @@
             showError("Fehler beim Laden des neuesten Messwerts: " + getErrorMessage(xhr));
         });
 
-        // 2. Historische Messwerte
+        // 2. Historical measurements
         const historyReq = $.ajax({
             url: `/api/v1/stations/${stationId}/measurements` + queryString,
             type: "GET",
@@ -516,7 +517,7 @@
             showError("Fehler beim Laden der historischen Messwerte: " + getErrorMessage(xhr));
         });
 
-        // Spinner aus, sobald beide Anfragen fertig sind (egal ob Erfolg oder Fehler)
+        // Hide the spinner once both requests have finished (success or failure)
         $.when(
             latestReq.then(null, function () { return $.Deferred().resolve(); }),
             historyReq.then(null, function () { return $.Deferred().resolve(); })
@@ -532,7 +533,7 @@
         $("#filterHint").text(parts.length ? "Zeitfilter aktiv: " + parts.join(" ") : "");
     }
 
-    // Robustes Parsing für JSON & XML mit Mapping-Fallbacks
+    // Robust parsing for JSON & XML with mapping fallbacks
     function parseMeasurement(node, format) {
         if (format === "application/xml") {
             let $node = $(node);
@@ -585,7 +586,7 @@
         return list;
     }
 
-    // Nur Sortierung; die Warnstufe wird serverseitig gefiltert
+    // Sorting only, the warning level is filtered on the server
     function applySortAndRender() {
         const order = $("#sortSelect").val() || "DESC";
         const list = [...currentMeasurements].sort((a, b) => {
@@ -668,7 +669,9 @@
                 try {
                     let xmlMsg = $(xhr.responseText).find("message").text();
                     if (xmlMsg) return xmlMsg;
-                } catch (e2) { /* ignorieren */ }
+                } catch (e2) {
+                    // Ignore and use the fallback below
+                }
             }
         }
         return xhr.statusText + " (Status " + xhr.status + ")";

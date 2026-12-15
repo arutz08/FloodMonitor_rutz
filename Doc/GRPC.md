@@ -26,7 +26,7 @@ Browser / curl ─REST──> StationController ───────┘        
 | Aufgabe | Ort |
 |---|---|
 | Domain-Modell | `model/` |
-| Speicherung | `Repository/` |
+| Speicherung | `repository/` |
 | Simulation, Warnstufe, Filter | `service/SimulationService` |
 | Validierte Abfragen für REST und gRPC | `service/MonitoringService` |
 | Speichern und Verteilen neuer Messungen | `service/MeasurementFeed` |

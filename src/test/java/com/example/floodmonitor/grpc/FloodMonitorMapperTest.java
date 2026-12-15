@@ -25,7 +25,7 @@ class FloodMonitorMapperTest {
                     com.example.floodmonitor.model.StationStatus.ACTIVE,
                     com.example.floodmonitor.model.WarningLevel.WARNING);
 
-    // 15. Zeitstempel und Enums bleiben erhalten
+    // 15. Timestamps and enums are preserved
     @Test
     void timestamp_keepsNanoseconds() {
         assertThat(FloodMonitorMapper.toDomain(FloodMonitorMapper.toProto(TIME))).isEqualTo(TIME);
@@ -66,7 +66,8 @@ class FloodMonitorMapperTest {
     void measurement_mapsAllFieldsAndConvertsMetersToCm() {
         Measurement m = FloodMonitorMapper.toProto(domain);
         assertThat(m.getStationId()).isEqualTo("1");
-        assertThat(m.getWaterLevel()).isEqualTo(110.0);   // ohne Rundung 110.00000000000001
+        // Without rounding this would be 110.00000000000001
+        assertThat(m.getWaterLevel()).isEqualTo(110.0);
         assertThat(m.getFlowRate()).isEqualTo(13.8);
         assertThat(m.getRainfall()).isEqualTo(2.5);
         assertThat(m.getTemperature()).isEqualTo(14.3);
@@ -76,7 +77,7 @@ class FloodMonitorMapperTest {
         assertThat(m.getWaterTemperature()).isEqualTo(9.5);
     }
 
-    // Rückwärtskompatible Vertragsänderung: water_temperature kam später dazu
+    // Backward-compatible contract change: water_temperature was added later
     @Test
     void oldClient_canReadNewMessage() throws Exception {
         Measurement current = FloodMonitorMapper.toProto(domain);
@@ -86,7 +87,7 @@ class FloodMonitorMapperTest {
         assertThat(old.getStationId()).isEqualTo("1");
         assertThat(old.getWaterLevel()).isEqualTo(110.0);
         assertThat(old.getWarningLevel()).isEqualTo(WarningLevel.WARNING_LEVEL_WARNING_VALUE);
-        // unbekannte Felder gehen beim Weiterreichen nicht verloren
+        // Unknown fields are not lost when the message is passed on
         assertThat(Measurement.parseFrom(old.toByteArray())).isEqualTo(current);
     }
 

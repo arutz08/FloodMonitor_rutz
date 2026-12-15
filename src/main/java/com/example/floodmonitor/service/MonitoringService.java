@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Validierte Abfragen, die REST und gRPC gemeinsam verwenden. Fehler werden als
- * fachliche Exceptions gemeldet, jede Schnittstelle übersetzt sie in ihre Statuscodes.
+ * Validated queries shared by REST and gRPC. Errors are reported as domain exceptions,
+ * each interface translates them into its own status codes.
  */
 @Service
 public class MonitoringService {
@@ -53,7 +53,7 @@ public class MonitoringService {
         return m;
     }
 
-    /** @param limit {@code null} = unbegrenzt, sonst 1 bis {@value #MAX_LIMIT} */
+    /** @param limit {@code null} = unlimited, otherwise 1 to {@value #MAX_LIMIT} */
     public List<Measurement> findMeasurements(String stationId, Instant from, Instant to,
                                               WarningLevel level, Integer limit) {
         Station s = getStation(stationId);
@@ -66,7 +66,7 @@ public class MonitoringService {
         return simulationService.filterMeasurements(s, from, to, level, limit);
     }
 
-    /** Letzte Messung jeder Station, deren aktuelle Warnstufe WARNING oder CRITICAL ist. */
+    /** Latest measurement of every station whose current warning level is WARNING or CRITICAL. */
     public List<Measurement> findAlerts(String river, WarningLevel level) {
         requireNotBlank(river, "river");
         if (level != null && !isAlert(level)) {
@@ -79,7 +79,7 @@ public class MonitoringService {
                 .toList();
     }
 
-    /** Registriert einen Abonnenten für neue Messungen. Der Aufrufer muss ihn wieder schließen. */
+    /** Registers a subscriber for new measurements. The caller must close the subscription. */
     public MeasurementFeed.Subscription subscribe(String stationId, WarningLevel level,
                                                   Consumer<Measurement> listener) {
         getStation(stationId);

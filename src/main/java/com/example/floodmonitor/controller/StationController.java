@@ -28,7 +28,7 @@ public class StationController {
         this.monitoringService = monitoringService;
     }
 
-    // ---------- Stationen ----------
+    // ---------- Stations ----------
 
     @GetMapping(value = "/stations",
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
@@ -93,7 +93,7 @@ public class StationController {
         return simulationService.getCount();
     }
 
-    // ---------- Messwerte ----------
+    // ---------- Measurements ----------
 
     @GetMapping(value = "/stations/{stationId}/measurements/latest",
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
@@ -125,7 +125,7 @@ public class StationController {
         return simulationService.calculateStatistics(s, from, to);
     }
 
-    // ---------- Warnungen ----------
+    // ---------- Alerts ----------
 
     @GetMapping(value = "/alerts",
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
@@ -139,7 +139,7 @@ public class StationController {
                 .toList();
     }
 
-    // ---------- Hilfsmethode ----------
+    // ---------- Helper method ----------
 
     private Station requireStation(String stationId) {
         return monitoringService.getStation(stationId);

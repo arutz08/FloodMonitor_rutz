@@ -7,9 +7,8 @@ import "google/protobuf/timestamp.proto";
 option java_package = "com.example.floodmonitor.grpc.legacy";
 option java_multiple_files = true;
 
-// Stand von floodmonitor.v1.Measurement VOR dem Ergänzen von water_temperature.
-// Simuliert im Test einen alten Client bzw. Server. Enums als int32 (gleiches
-// Wire-Format).
+// State of floodmonitor.v1.Measurement BEFORE water_temperature was added.
+// Simulates an old client or server in the test. Enums as int32 (same wire format).
 message LegacyMeasurement {
   string station_id = 1;
   google.protobuf.Timestamp timestamp = 2;

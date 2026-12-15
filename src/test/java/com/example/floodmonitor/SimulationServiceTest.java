@@ -1,4 +1,4 @@
-package com.example.floodmonitor.service;
+package com.example.floodmonitor;
 
 import com.example.floodmonitor.model.Measurement;
 import com.example.floodmonitor.model.Station;
@@ -6,6 +6,8 @@ import com.example.floodmonitor.model.StationStatus;
 import com.example.floodmonitor.model.WarningLevel;
 import com.example.floodmonitor.repository.MeasurementRepository;
 import com.example.floodmonitor.repository.StationRepository;
+import com.example.floodmonitor.service.MeasurementFeed;
+import com.example.floodmonitor.service.SimulationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +32,7 @@ class SimulationServiceTest {
         measurementRepository = new MeasurementRepository();
         service = new SimulationService(stationRepository, measurementRepository,
                 new MeasurementFeed(measurementRepository), Clock.systemUTC());
-        // @Value greift ohne Spring nicht, daher manuell setzen
+        // @Value has no effect without Spring, so set the field manually
         ReflectionTestUtils.setField(service, "intervalMs", 10_000L);
     }
 
@@ -45,7 +47,7 @@ class SimulationServiceTest {
         return s;
     }
 
-    // 8., 9., 10. NORMAL / WARNING / CRITICAL inklusive Grenzwerte
+    // 8., 9., 10. NORMAL / WARNING / CRITICAL including threshold boundaries
     @ParameterizedTest
     @CsvSource({
             "1.0,  NORMAL",
@@ -81,7 +83,7 @@ class SimulationServiceTest {
         assertThat(service.calculateWarningLevel(s)).isEqualTo(WarningLevel.UNKNOWN);
     }
 
-    // Simulation ist abschaltbar: keine neuen Messungen
+    // The simulation can be switched off: no new measurements
     @Test
     void simulate_doesNothingWhenDisabled() {
         stationWithMeasurement(1.0, 0.0, Instant.now());

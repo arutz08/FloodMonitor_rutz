@@ -12,8 +12,8 @@ import com.google.protobuf.util.Timestamps;
 import java.time.Instant;
 
 /**
- * Übersetzt zwischen Domain- und Protobuf-Klassen. Nur hier kommen beide gemeinsam vor.
- * Domain-Klassen sind wegen gleicher Namen voll qualifiziert.
+ * Converts between domain and Protobuf classes. This is the only class that converts between both.
+ * Domain classes are fully qualified because they share their names with the Protobuf classes.
  */
 final class FloodMonitorMapper {
 
@@ -76,7 +76,7 @@ final class FloodMonitorMapper {
         };
     }
 
-    // ---------- Protobuf -> Domain (nur Filterwerte) ----------
+    // ---------- Protobuf -> Domain (filter values only) ----------
 
     static com.example.floodmonitor.model.WarningLevel toDomain(WarningLevel level) {
         return switch (level) {
@@ -96,9 +96,9 @@ final class FloodMonitorMapper {
         return Instant.ofEpochSecond(t.getSeconds(), t.getNanos());
     }
 
-    // ---------- Hilfsmethoden ----------
+    // ---------- Helper methods ----------
 
-    /** Auf 0,1 cm gerundet, damit keine Gleitkommafehler wie 110.00000000000001 entstehen. */
+    /** Rounded to 0.1 cm to avoid floating-point errors such as 110.00000000000001. */
     private static double metersToCm(double meters) {
         return Math.round(meters * 1000.0) / 10.0;
     }

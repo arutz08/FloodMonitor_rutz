@@ -26,8 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * gRPC-Endpunkte. Liest Requests, delegiert an den MonitoringService und wandelt das
- * Ergebnis um. Exceptions behandelt der {@link GrpcExceptionInterceptor}.
+ * gRPC endpoints. Reads requests, delegates to the MonitoringService and converts the
+ * result. Exceptions are handled by the {@link GrpcExceptionInterceptor}.
  */
 @Component
 public class FloodMonitorGrpcService extends FloodMonitorServiceGrpc.FloodMonitorServiceImplBase {
@@ -93,7 +93,8 @@ public class FloodMonitorGrpcService extends FloodMonitorServiceGrpc.FloodMonito
                                       StreamObserver<Measurement> observer) {
         WarningLevel level = request.hasWarningLevel()
                 ? FloodMonitorMapper.toDomain(request.getWarningLevel()) : null;
-        monitoringService.getStation(request.getStationId());   // vor dem Registrieren validieren
+        // Validate before registering
+        monitoringService.getStation(request.getStationId());
 
         AtomicReference<MeasurementFeed.Subscription> subscription = new AtomicReference<>();
         AtomicReference<MeasurementStream> self = new AtomicReference<>();
@@ -107,13 +108,13 @@ public class FloodMonitorGrpcService extends FloodMonitorServiceGrpc.FloodMonito
         streams.add(stream);
         subscription.set(monitoringService.subscribe(request.getStationId(), level,
                 m -> stream.offer(FloodMonitorMapper.toProto(m))));
-        // Wurde der Stream während der Registrierung beendet, war die Subscription noch unbekannt
+        // If the stream ended during registration, its subscription was not known yet and must be closed here
         if (!streams.contains(stream)) {
             subscription.get().close();
         }
     }
 
-    /** Beendet alle Abonnements geordnet, z. B. beim Herunterfahren. */
+    /** Ends all subscriptions in an orderly way, e.g. on shutdown. */
     void closeAllStreams(Status status) {
         streams.forEach(s -> s.fail(status));
     }

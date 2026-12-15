@@ -1,4 +1,4 @@
-package com.example.floodmonitor.controller;
+package com.example.floodmonitor;
 
 import com.example.floodmonitor.model.Measurement;
 import com.example.floodmonitor.model.Station;
@@ -34,8 +34,8 @@ class StationControllerTest {
     @Autowired private MeasurementRepository measurementRepository;
 
     /**
-     * Feste Testdaten: Station 1 hat 5 Messungen (stündlich 08:00 bis 12:00),
-     * Station 2 eine Messung. Der Simulator ist im Profil "test" aus.
+     * Fixed test data: station 1 has 5 measurements (hourly from 08:00 to 12:00),
+     * station 2 has one. The simulator is switched off in the "test" profile.
      */
     @BeforeEach
     void setUp() {
@@ -65,7 +65,7 @@ class StationControllerTest {
         return s;
     }
 
-    // 1. Alle Stationen als JSON
+    // 1. All stations as JSON
     @Test
     void getAllStations_asJson() throws Exception {
         mockMvc.perform(get(BASE + "/stations").accept(MediaType.APPLICATION_JSON))
@@ -76,7 +76,7 @@ class StationControllerTest {
                 .andExpect(jsonPath("$[0].stationName").value("Station Vienna"));
     }
 
-    // 2. Alle Stationen als XML
+    // 2. All stations as XML
     @Test
     void getAllStations_asXml() throws Exception {
         mockMvc.perform(get(BASE + "/stations").accept(MediaType.APPLICATION_XML))
@@ -87,7 +87,7 @@ class StationControllerTest {
                 .andExpect(xpath("/*/item[1]/stationName").string("Station Vienna"));
     }
 
-    // 3. Existierende Station
+    // 3. Existing station
     @Test
     void getExistingStation() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1").accept(MediaType.APPLICATION_JSON))
@@ -96,14 +96,14 @@ class StationControllerTest {
                 .andExpect(jsonPath("$.river").value("Donau"));
     }
 
-    // 4. Unbekannte Station
+    // 4. Unknown station
     @Test
     void getUnknownStation_returns404() throws Exception {
         mockMvc.perform(get(BASE + "/stations/999").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound());
     }
 
-    // 5. Aktuellster Messwert (12:00 Uhr, Pegel 1.5)
+    // 5. Latest measurement (12:00, water level 1.5)
     @Test
     void getLatestMeasurement() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements/latest").accept(MediaType.APPLICATION_JSON))
@@ -112,7 +112,7 @@ class StationControllerTest {
                 .andExpect(jsonPath("$.timestamp").value("2026-05-01T12:00:00Z"));
     }
 
-    // 6. Filterung nach Zeitraum (09:00 bis 11:00 inklusive = 3 Messungen)
+    // 6. Filter by period (09:00 to 11:00 inclusive = 3 measurements)
     @Test
     void filterMeasurementsByTimeRange() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")
@@ -125,7 +125,7 @@ class StationControllerTest {
                 .andExpect(jsonPath("$[2].waterLevel").value(4.8));
     }
 
-    // 7. Ungültiger Zeitraum (from nach to)
+    // 7. Invalid period (from after to)
     @Test
     void invalidTimeRange_returns400() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")
@@ -135,7 +135,7 @@ class StationControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // 7b. Datum nicht parsbar
+    // 7b. Date cannot be parsed
     @Test
     void invalidDateFormat_returns400() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")
@@ -144,14 +144,14 @@ class StationControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // 11. Nicht unterstütztes Format
+    // 11. Unsupported format
     @Test
     void unsupportedFormat_returns406() throws Exception {
         mockMvc.perform(get(BASE + "/stations").accept(MediaType.APPLICATION_PDF))
                 .andExpect(status().isNotAcceptable());
     }
 
-    // 12. Maximales Limit
+    // 12. Maximum limit
     @Test
     void limitAboveMaximum_returns400() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")
@@ -169,7 +169,7 @@ class StationControllerTest {
                 .andExpect(jsonPath("$.length()").value(5));
     }
 
-    // Zusatz: limit liefert die neuesten N Einträge
+    // Extra: limit returns the newest N entries
     @Test
     void limit_returnsNewestEntries() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")
@@ -181,7 +181,7 @@ class StationControllerTest {
                 .andExpect(jsonPath("$[1].waterLevel").value(1.5));
     }
 
-    // Zusatz: Filter nach Warnstufe
+    // Extra: filter by warning level
     @Test
     void filterMeasurementsByWarningLevel() throws Exception {
         mockMvc.perform(get(BASE + "/stations/1/measurements")

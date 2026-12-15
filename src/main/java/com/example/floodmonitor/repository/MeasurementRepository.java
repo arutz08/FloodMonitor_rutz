@@ -12,8 +12,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Messungen im Arbeitsspeicher. Alle Methoden sind synchronisiert, weil Simulator,
- * REST- und gRPC-Threads gleichzeitig zugreifen.
+ * In-memory measurements. All methods are synchronized because the simulator,
+ * REST and gRPC threads access them concurrently.
  */
 @Repository
 public class MeasurementRepository {

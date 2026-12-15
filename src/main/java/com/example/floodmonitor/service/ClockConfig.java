@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
 
-/** Uhr als Bean, damit Tests eine steuerbare Zeit verwenden können. */
+/** Clock as a bean so that tests can use a controllable time. */
 @Configuration
 public class ClockConfig {
 

@@ -8,12 +8,12 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 
 /**
- * Ein laufender SubscribeMeasurements-Aufruf.
+ * One running SubscribeMeasurements call.
  *
- * <p>StreamObserver ist nicht threadsicher. Simulator-Thread und gRPC-Callbacks greifen
- * deshalb nur über synchronisierte Methoden zu. Neue Werte landen in einer begrenzten
- * Warteschlange und werden nur gesendet, solange der Transport bereit ist. Ist die
- * Warteschlange voll, endet der Stream mit RESOURCE_EXHAUSTED.
+ * <p>StreamObserver is not thread-safe. The simulator thread and the gRPC callbacks
+ * therefore only access it through synchronized methods. New values go into a bounded
+ * queue and are only sent while the transport is ready. If a new value arrives while
+ * the queue is full, the stream ends with RESOURCE_EXHAUSTED.
  */
 final class MeasurementStream {
 
@@ -23,17 +23,17 @@ final class MeasurementStream {
     private final Queue<Measurement> queue = new ArrayDeque<>();
     private boolean terminated;
 
-    /** @param onClosed wird genau einmal aufgerufen und gibt die Registrierung frei */
+    /** @param onClosed called exactly once, releases the registration */
     MeasurementStream(ServerCallStreamObserver<Measurement> observer, int capacity, Runnable onClosed) {
         this.observer = observer;
         this.capacity = capacity;
         this.onClosed = onClosed;
         observer.setOnReadyHandler(this::drain);
-        // Wird bei Abbruch durch den Client, Verbindungsverlust und abgelaufener Deadline aufgerufen
+        // Called on client cancellation, connection loss and expired deadline
         observer.setOnCancelHandler(this::cancelled);
     }
 
-    /** Blockiert nie, auch nicht bei langsamen Clients. */
+    /** Never waits for the client, not even for a slow one. */
     synchronized void offer(Measurement m) {
         if (terminated) return;
         if (queue.size() >= capacity) {
@@ -57,7 +57,7 @@ final class MeasurementStream {
         }
     }
 
-    /** Der Aufruf ist schon beendet, es darf nichts mehr gesendet werden. */
+    /** The call has already ended, nothing may be sent anymore. */
     private synchronized void cancelled() {
         release();
     }

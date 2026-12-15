@@ -11,6 +11,9 @@ Hochwasser-Frühwarnsystem mit simulierten Messstationen. Ein Spring-Boot-Server
 
 ```bash
 ./gradlew clean build
+
+# Run only the tests
+./gradlew cleanTest test
 ```
 
 Die Protobuf-Klassen und gRPC-Stubs entstehen dabei automatisch aus `src/main/proto/flood_monitor.proto`. `protoc` muss nicht installiert sein.
@@ -33,7 +36,8 @@ Einmalig einrichten:
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+# On Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r client/requirements.txt
 ```
 
@@ -41,8 +45,10 @@ Verwenden (die Python-Stubs werden beim ersten Start automatisch erzeugt):
 
 ```bash
 python client/flood_client.py stations
-python client/flood_client.py subscribe 1        # Abbruch mit Strg+C
-python client/flood_client.py shell              # interaktiver Modus
+# Cancel with Ctrl+C
+python client/flood_client.py subscribe 1
+# Interactive mode
+python client/flood_client.py shell
 python client/flood_client.py --server localhost:9191 stations
 ```
 
@@ -50,6 +56,8 @@ python client/flood_client.py --server localhost:9191 stations
 
 | Datei | Inhalt |
 |---|---|
+| [Doc/Architect.md](Doc/Architect.md) | Architektur im Detail, inkl. Strategie für langsame Clients (Englisch) |
+| [Doc/Commands.md](Doc/Commands.md) | Befehle für Tests und Vorführung (Englisch) |
 | [Doc/GRPC.md](Doc/GRPC.md) | gRPC: Architektur, API, Fehler, Streaming, Tests, Vergleich mit REST |
 | [Doc/Cheatsheet_GRPC.md](Doc/Cheatsheet_GRPC.md) | Antworten auf die Fragestellungen mit Quellen |
 | [Doc/Transcript_GRPC.txt](Doc/Transcript_GRPC.txt) | Konsolenmitschnitt des Python-Clients |

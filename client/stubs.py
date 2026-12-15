@@ -1,7 +1,7 @@
-"""Erzeugt die Python-Stubs aus der .proto-Datei und importiert sie.
+"""Generates the Python stubs from the .proto file and imports them.
 
-Quelle ist dieselbe Datei wie beim Java-Server. Die Stubs werden beim ersten Start
-und nach jeder Änderung des Vertrags automatisch neu erzeugt.
+The source is the same file the Java server uses. The stubs are generated automatically
+on the first start and after every change of the contract.
 """
 import importlib.resources
 import sys
@@ -29,7 +29,8 @@ if not _target.exists() or _target.stat().st_mtime < PROTO.stat().st_mtime:
     _generate()
 sys.path.insert(0, str(OUT))
 
-import flood_monitor_pb2 as pb  # noqa: E402
-import flood_monitor_pb2_grpc as pb_grpc  # noqa: E402
+# These imports only work after the generated folder has been added to sys.path
+import flood_monitor_pb2 as pb
+import flood_monitor_pb2_grpc as pb_grpc
 
 __all__ = ["pb", "pb_grpc"]

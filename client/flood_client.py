@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Kommandozeilen-Client für den gRPC-Service des Hochwasser-Frühwarnsystems.
+"""Command-line client for the gRPC service of the flood early-warning system.
 
-Beispiele:
+Examples:
   python client/flood_client.py stations --river Donau
   python client/flood_client.py subscribe 1 --duration 60
   python client/flood_client.py shell
@@ -30,14 +30,14 @@ ERROR_TEXT = {
 
 
 class FloodClient:
-    """Hält je einen Channel für Unary-Aufrufe und Streaming und verwendet ihn wieder."""
+    """Holds and reuses one channel for unary calls and one for streaming."""
 
     def __init__(self, target: str, timeout: float):
         self._target = target
         self._timeout = timeout
         self._channel = grpc.insecure_channel(target)
         self._stub = pb_grpc.FloodMonitorServiceStub(self._channel)
-        # Der asynchrone Channel ist an eine Event-Loop gebunden und entsteht erst bei Bedarf
+        # The asynchronous channel is bound to an event loop and is only created when needed
         self._runner = asyncio.Runner()
         self._aio_channel = None
 
@@ -50,10 +50,10 @@ class FloodClient:
         self._runner.close()
         self._channel.close()
 
-    # ---------- Unary, blockierender Stub, immer mit Deadline ----------
+    # ---------- Unary, blocking stub, always with a deadline ----------
 
     def stations(self, river=None, is_active=None, level=None):
-        # None bedeutet in Python-Protobuf "Feld nicht gesetzt"
+        # In Python Protobuf, None means "field not set"
         request = pb.ListStationsRequest(river=river, is_active=is_active, warning_level=to_level(level))
         return self._stub.ListStations(request, timeout=self._timeout).stations
 
@@ -76,10 +76,10 @@ class FloodClient:
         request = pb.ListAlertsRequest(river=river, warning_level=to_level(level))
         return self._stub.ListAlerts(request, timeout=self._timeout).alerts
 
-    # ---------- Server-Streaming, asynchroner Stub ----------
+    # ---------- Server streaming, asynchronous stub ----------
 
     def subscribe(self, station_id, on_measurement, level=None, duration=None, count=None):
-        """Blockiert bis Strg+C (KeyboardInterrupt), Deadline oder count Messungen."""
+        """Blocks until Ctrl+C (KeyboardInterrupt), the deadline or count measurements."""
         self._runner.run(self._subscribe(station_id, on_measurement, level, duration, count))
 
     async def _subscribe(self, station_id, on_measurement, level, duration, count):
@@ -96,10 +96,11 @@ class FloodClient:
                 if count is not None and received >= count:
                     break
         finally:
-            call.cancel()  # ohne Wirkung, falls der Aufruf schon beendet ist
+            # Has no effect if the call has already ended
+            call.cancel()
 
 
-# ---------- Umwandlung und Ausgabe ----------
+# ---------- Conversion and output ----------
 
 def to_level(name):
     return None if name is None else pb.WarningLevel.Value(f"WARNING_LEVEL_{name}")
@@ -120,7 +121,8 @@ def parse_time(text):
         raise argparse.ArgumentTypeError(f"'{text}' ist kein ISO-8601-Zeitpunkt") from None
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).replace(tzinfo=None)  # FromDatetime erwartet UTC
+    # FromDatetime expects UTC
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def positive(convert):
@@ -176,7 +178,7 @@ def print_station(s):
           f"  Warnstufe: {level_name(s.warning_level)}")
 
 
-# ---------- Befehle ----------
+# ---------- Commands ----------
 
 def run_subscribe(client, args):
     print(f"Abonnement für Station {args.station_id} gestartet, Abbruch mit Strg+C.")
@@ -188,7 +190,7 @@ def run_subscribe(client, args):
     except KeyboardInterrupt:
         print("\nAbonnement abgebrochen, der Server läuft weiter.")
     except grpc.RpcError as e:
-        # Mit --duration ist die Deadline das gewünschte Ende
+        # With --duration the deadline is the intended end
         if e.code() != grpc.StatusCode.DEADLINE_EXCEEDED:
             raise
         print(f"Deadline nach {args.duration:g} s erreicht, Abonnement beendet.")
@@ -238,13 +240,13 @@ def add_commands(parser):
 
 
 def execute(client, args):
-    """Führt einen Befehl aus und gibt den Exit-Code zurück."""
+    """Runs a command and returns the exit code."""
     try:
         args.run(client, args)
         return 0
     except grpc.RpcError as e:
         text = ERROR_TEXT.get(e.code(), "Fehler")
-        # Bei UNAVAILABLE und DEADLINE_EXCEEDED enthält details() nur technische Interna
+        # For UNAVAILABLE and DEADLINE_EXCEEDED, details() only contains technical internals
         internal = e.code() in (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED)
         detail = "" if internal else f": {e.details()}"
         print(f"{text}{detail} [{e.code().name}]", file=sys.stderr)
@@ -252,7 +254,7 @@ def execute(client, args):
 
 
 def run_shell(client, _args):
-    """Mehrere Befehle nacheinander über dieselben Channels."""
+    """Runs several commands one after another over the same channels."""
     parser = argparse.ArgumentParser(prog="", add_help=False)
     add_commands(parser)
     print("Befehle: stations, station, latest, history, alerts, subscribe, exit (Details: BEFEHL -h)")
@@ -274,7 +276,8 @@ def run_shell(client, _args):
             return
         try:
             args = parser.parse_args(words)
-        except SystemExit:  # argparse hat die Meldung schon ausgegeben
+        except SystemExit:
+            # argparse has already printed the message
             continue
         execute(client, args)
 

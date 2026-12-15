@@ -8,55 +8,55 @@ option java_package = "com.example.floodmonitor.grpc.v1";
 option java_multiple_files = true;
 option java_outer_classname = "FloodMonitorProto";
 
-// Schnittstelle des Hochwasser-Frühwarnsystems.
+// Interface of the flood early-warning system.
 //
-// Regeln für Änderungen innerhalb von v1:
-//  - Feldnummern und Enum-Werte werden nie geändert oder wiederverwendet.
-//  - Entfernte Felder werden mit "reserved" gesperrt.
-//  - Inkompatible Änderungen kommen in ein neues Package floodmonitor.v2.
+// Rules for changes within v1:
+//  - Field numbers and enum values are never changed or reused.
+//  - Removed fields are blocked with "reserved".
+//  - Incompatible changes go into a new package floodmonitor.v2.
 service FloodMonitorService {
-  // Liefert alle Stationen, auf die alle gesetzten Filter zutreffen.
-  // Fehler: INVALID_ARGUMENT bei ungültigem Filter.
+  // Returns all stations that match every filter that is set.
+  // Errors: INVALID_ARGUMENT for an invalid filter.
   rpc ListStations(ListStationsRequest) returns (ListStationsResponse);
 
-  // Liefert eine Station.
-  // Fehler: INVALID_ARGUMENT ohne station_id, NOT_FOUND bei unbekannter Station.
+  // Returns one station.
+  // Errors: INVALID_ARGUMENT without station_id, NOT_FOUND for an unknown station.
   rpc GetStation(GetStationRequest) returns (Station);
 
-  // Liefert die zuletzt gespeicherte Messung, auch wenn sie schon veraltet ist.
-  // Fehler: INVALID_ARGUMENT ohne station_id, NOT_FOUND bei unbekannter Station
-  // oder wenn die Station noch keine Messung hat.
+  // Returns the most recently stored measurement, even if it is already outdated.
+  // Errors: INVALID_ARGUMENT without station_id, NOT_FOUND for an unknown station
+  // or if the station has no measurement yet.
   rpc GetLatestMeasurement(GetLatestMeasurementRequest) returns (Measurement);
 
-  // Liefert die neuesten passenden Messungen, zeitlich aufsteigend sortiert.
-  // Keine Treffer ergeben eine leere Liste (OK), keinen Fehler.
-  // Fehler: INVALID_ARGUMENT, NOT_FOUND bei unbekannter Station.
+  // Returns the newest matching measurements in ascending time order.
+  // No matches result in an empty list (OK), not in an error.
+  // Errors: INVALID_ARGUMENT, NOT_FOUND for an unknown station.
   rpc ListMeasurements(ListMeasurementsRequest) returns (ListMeasurementsResponse);
 
-  // Liefert je Station mit aktueller Warnung (WARNING/CRITICAL) die letzte Messung.
-  // Fehler: INVALID_ARGUMENT bei ungültigem Filter.
+  // Returns the latest measurement of each station with a current alert (WARNING/CRITICAL).
+  // Errors: INVALID_ARGUMENT for an invalid filter.
   rpc ListAlerts(ListAlertsRequest) returns (ListAlertsResponse);
 
-  // Liefert fortlaufend neue Messungen einer Station ab der Registrierung.
-  // Historische Werte werden nicht wiederholt. Der Stream endet erst durch
-  // Abbruch, Deadline oder Serverstopp.
-  // Fehler: INVALID_ARGUMENT, NOT_FOUND, RESOURCE_EXHAUSTED (Client zu langsam),
-  // UNAVAILABLE (Server wird beendet).
+  // Continuously returns new measurements of a station from registration onwards.
+  // Historical values are not replayed. The stream stays open until it is
+  // cancelled, its deadline expires, the client is too slow or the server stops.
+  // Errors: INVALID_ARGUMENT, NOT_FOUND, RESOURCE_EXHAUSTED (client too slow),
+  // UNAVAILABLE (server is shutting down).
   rpc SubscribeMeasurements(SubscribeMeasurementsRequest) returns (stream Measurement);
 }
 
-// Vom Server berechnete Hochwasser-Warnstufe.
+// Flood warning level calculated by the server.
 enum WarningLevel {
-  // Kein konkreter Wert übermittelt. Als Filterwert ungültig.
+  // No concrete value was supplied. Invalid as a filter value.
   WARNING_LEVEL_UNSPECIFIED = 0;
   WARNING_LEVEL_NORMAL = 1;
   WARNING_LEVEL_WARNING = 2;
   WARNING_LEVEL_CRITICAL = 3;
-  // Fachlicher Zustand: keine aktuelle, gültige Messung vorhanden.
+  // Domain state: no sufficiently recent, valid measurement is available.
   WARNING_LEVEL_UNKNOWN = 4;
 }
 
-// Technischer Zustand einer Station.
+// Technical status of a station.
 enum StationStatus {
   STATION_STATUS_UNSPECIFIED = 0;
   STATION_STATUS_ONLINE = 1;
@@ -64,7 +64,7 @@ enum StationStatus {
   STATION_STATUS_OFFLINE = 3;
 }
 
-// Geografische Position in Dezimalgrad (WGS 84).
+// Geographic position in decimal degrees (WGS 84).
 message Location {
   double latitude = 1;
   double longitude = 2;
@@ -74,35 +74,48 @@ message Station {
   string id = 1;
   string name = 2;
   string river = 3;
-  // Fehlt, wenn für die Station keine Position hinterlegt ist.
+  // Missing if no position is stored for the station.
   Location location = 4;
-  double normal_water_level = 5;    // cm
-  double warning_water_level = 6;   // cm
-  double critical_water_level = 7;  // cm
-  bool is_active = 8;               // true, wenn die Station regulär misst
+  // Unit: cm
+  double normal_water_level = 5;
+  // Unit: cm
+  double warning_water_level = 6;
+  // Unit: cm
+  double critical_water_level = 7;
+  // true if the station is measuring regularly
+  bool is_active = 8;
   StationStatus status = 9;
-  WarningLevel warning_level = 10;  // aktuelle Warnstufe der Station
+  // Current warning level of the station
+  WarningLevel warning_level = 10;
 }
 
 message Measurement {
   string station_id = 1;
   google.protobuf.Timestamp timestamp = 2;
-  double water_level = 3;           // cm
-  double flow_rate = 4;             // m³/s
-  double rainfall = 5;              // mm/h
-  double temperature = 6;           // Lufttemperatur in °C
-  double battery_level = 7;         // Prozent, 0 bis 100
-  StationStatus status = 8;         // Zustand zum Zeitpunkt der Messung
+  // Unit: cm
+  double water_level = 3;
+  // Unit: m³/s
+  double flow_rate = 4;
+  // Unit: mm/h
+  double rainfall = 5;
+  // Air temperature in °C
+  double temperature = 6;
+  // Percent, 0 to 100
+  double battery_level = 7;
+  // Status at the time of the measurement
+  StationStatus status = 8;
   WarningLevel warning_level = 9;
 
-  // Nachträglich ergänzt (rückwärtskompatibel): neue Feldnummer und optional.
-  // Alte Clients ignorieren das Feld, neue Clients prüfen die Presence.
-  optional double water_temperature = 10;  // °C
+  // Water temperature in °C. Added later (backward compatible): new field number and optional.
+  // Old clients ignore the field, new clients check its presence.
+  optional double water_temperature = 10;
 }
 
 message ListStationsRequest {
-  optional string river = 1;        // Groß-/Kleinschreibung egal
-  optional bool is_active = 2;      // nicht gesetzt = alle, false = nur inaktive
+  // Case-insensitive
+  optional string river = 1;
+  // Not set = all stations, false = only inactive stations
+  optional bool is_active = 2;
   optional WarningLevel warning_level = 3;
 }
 
@@ -111,20 +124,24 @@ message ListStationsResponse {
 }
 
 message GetStationRequest {
-  string station_id = 1;            // Pflicht
+  // Required
+  string station_id = 1;
 }
 
 message GetLatestMeasurementRequest {
-  string station_id = 1;            // Pflicht
+  // Required
+  string station_id = 1;
 }
 
 message ListMeasurementsRequest {
-  string station_id = 1;            // Pflicht
-  // Filter "from" und "to", beide Grenzen inklusive. Der Zusatz _time vermeidet
-  // das Python-Schlüsselwort "from".
+  // Required
+  string station_id = 1;
+  // Filters "from" and "to", both bounds inclusive. The suffix _time avoids
+  // the Python keyword "from".
   google.protobuf.Timestamp from_time = 2;
   google.protobuf.Timestamp to_time = 3;
-  optional int32 limit = 4;         // 1 bis 1000, Standard 100
+  // 1 to 1000, default 100
+  optional int32 limit = 4;
   optional WarningLevel warning_level = 5;
 }
 
@@ -134,7 +151,8 @@ message ListMeasurementsResponse {
 
 message ListAlertsRequest {
   optional string river = 1;
-  optional WarningLevel warning_level = 2;  // nur WARNING oder CRITICAL
+  // Only WARNING or CRITICAL
+  optional WarningLevel warning_level = 2;
 }
 
 message ListAlertsResponse {
@@ -142,6 +160,7 @@ message ListAlertsResponse {
 }
 
 message SubscribeMeasurementsRequest {
-  string station_id = 1;            // Pflicht
+  // Required
+  string station_id = 1;
   optional WarningLevel warning_level = 2;
 }

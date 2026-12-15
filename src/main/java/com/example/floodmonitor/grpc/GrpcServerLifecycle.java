@@ -18,7 +18,7 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.util.concurrent.TimeUnit;
 
-/** Startet und stoppt den gRPC-Server gemeinsam mit der Spring-Anwendung. */
+/** Starts and stops the gRPC server together with the Spring application. */
 @Component
 @ConditionalOnProperty(name = "grpc.server.enabled", havingValue = "true", matchIfMissing = true)
 public class GrpcServerLifecycle implements SmartLifecycle {
@@ -48,7 +48,7 @@ public class GrpcServerLifecycle implements SmartLifecycle {
                     .forAddress(new InetSocketAddress(address, port), InsecureServerCredentials.create())
                     .addService(ServerInterceptors.intercept(service, exceptionInterceptor))
                     .addService(ProtoReflectionServiceV1.newInstance())
-                    // erkennt Clients, die ohne Verbindungsabbau verschwunden sind
+                    // Detects clients that disappeared without closing the connection
                     .keepAliveTime(30, TimeUnit.SECONDS)
                     .build()
                     .start();
@@ -62,7 +62,8 @@ public class GrpcServerLifecycle implements SmartLifecycle {
     public void stop() {
         Server s = server;
         if (s == null) return;
-        s.shutdown();   // keine neuen Aufrufe mehr
+        // Accept no new calls
+        s.shutdown();
         service.closeAllStreams(Status.UNAVAILABLE.withDescription("Der Server wird beendet"));
         try {
             if (!s.awaitTermination(5, TimeUnit.SECONDS)) {

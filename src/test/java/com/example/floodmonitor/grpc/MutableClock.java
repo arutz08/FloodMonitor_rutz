@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 
-/** Uhr, die nur durch den Test weitergestellt wird. */
+/** Clock that is only advanced by the test. */
 class MutableClock extends Clock {
 
     private volatile Instant now;

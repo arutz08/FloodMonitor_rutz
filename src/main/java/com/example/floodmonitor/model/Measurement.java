@@ -3,8 +3,8 @@ package com.example.floodmonitor.model;
 import java.time.Instant;
 
 /**
- * Messung einer Station. Wasserstand in Metern, die gRPC-Schnittstelle rechnet
- * erst im Mapper in Zentimeter um.
+ * Measurement of a station. The water level is in meters, the gRPC interface
+ * converts it to centimeters in the mapper.
  */
 public record Measurement(
         String stationId,

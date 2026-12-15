@@ -29,17 +29,19 @@ dependencies {
     implementation platform("io.grpc:grpc-bom:${grpcVersion}")
     implementation 'io.grpc:grpc-protobuf'
     implementation 'io.grpc:grpc-stub'
-    implementation 'io.grpc:grpc-services'          // Server Reflection (grpcurl)
+    // Server reflection (grpcurl)
+    implementation 'io.grpc:grpc-services'
     implementation "com.google.protobuf:protobuf-java:${protobufVersion}"
     implementation "com.google.protobuf:protobuf-java-util:${protobufVersion}"
-    implementation 'io.grpc:grpc-netty-shaded'      // HTTP/2-Transport
+    // HTTP/2 transport
+    implementation 'io.grpc:grpc-netty-shaded'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'io.grpc:grpc-inprocess'
 }
 
-// Erzeugt beim Build die Java-Klassen aus src/main/proto (und src/test/proto).
-// protoc und das gRPC-Plugin werden dabei automatisch von Maven Central geladen.
+// Generates the Java classes from src/main/proto (and src/test/proto) during the build.
+// protoc and the gRPC plugin are downloaded automatically from Maven Central.
 protobuf {
     protoc {
         artifact = "com.google.protobuf:protoc:${protobufVersion}"
@@ -52,7 +54,8 @@ protobuf {
     generateProtoTasks {
         all()*.plugins {
             grpc {
-                option '@generated=omit'            // keine Abhängigkeit zu javax.annotation
+                // No dependency on javax.annotation
+                option '@generated=omit'
             }
         }
     }

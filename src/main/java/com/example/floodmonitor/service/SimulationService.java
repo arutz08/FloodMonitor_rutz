@@ -35,8 +35,10 @@ public class SimulationService {
             new Location(47.2692, 11.4041)
     };
 
-    private static final double FLOW_FACTOR = 12.0;    // Durchfluss = 12 * h^1.5 (m³/s)
-    private static final double LOW_BATTERY = 10.0;    // darunter -> MAINTENANCE
+    // Discharge = 12 * h^1.5 (m³/s)
+    private static final double FLOW_FACTOR = 12.0;
+    // Below this value the station switches to MAINTENANCE
+    private static final double LOW_BATTERY = 10.0;
 
     private final Random random = new Random();
     private final StationRepository stationRepository;
@@ -72,17 +74,19 @@ public class SimulationService {
 
     @Scheduled(fixedRateString = "${simulation.interval:10000}")
     public void simulate() {
-        if (!enabled) return;   // in Tests abgeschaltet
+        // Switched off in tests
+        if (!enabled) return;
         simulateStep();
     }
 
-    /** Ein einzelner Simulationsschritt, in Tests direkt aufrufbar. */
+    /** A single simulation step, can be called directly in tests. */
     public void simulateStep() {
         for (Station s : stationRepository.findAll()) {
             switch (s.getStatus()) {
                 case ACTIVE -> simulateMeasurement(s);
                 case MAINTENANCE -> performMaintenance(s);
-                default -> { } // DISABLED, FAILED: keine neue Messung
+                // DISABLED, FAILED: no new measurement
+                default -> { }
             }
             s.setWarningLevel(calculateWarningLevel(s));
         }
@@ -92,14 +96,14 @@ public class SimulationService {
         Measurement prev = getLatestMeasurement(s);
         if (prev == null) return;
 
-        // Niederschlag klingt ab, mit kleiner Chance auf ein neues Regenereignis
+        // Precipitation fades out, with a small chance of a new rain event
         double rain = prev.precipitation() * 0.9;
         if (random.nextDouble() < 0.05) {
             rain += 5 + random.nextDouble() * 15;
         }
         rain = round(Math.min(rain, 30.0), 1);
 
-        // Wasserstand baut auf dem vorherigen Wert auf
+        // The water level builds on the previous value
         double level = prev.waterLevel();
         level += rain * 0.02 - (level - s.getNormalWaterLevel()) * 0.05 + random.nextGaussian() * 0.03;
         level = round(Math.max(0.0, level), 2);
@@ -117,7 +121,7 @@ public class SimulationService {
         }
     }
 
-    // Wartung: Akku wird geladen, Wasserwerte bleiben unverändert
+    // Maintenance: the battery is charged, water values stay unchanged
     private void performMaintenance(Station s) {
         Measurement prev = getLatestMeasurement(s);
         if (prev == null) return;
@@ -130,26 +134,26 @@ public class SimulationService {
         }
     }
 
-    // ---------- Warnstufe ----------
+    // ---------- Warning level ----------
 
-    /** Bewertung einer einzelnen Messung. */
+    /** Rates a single measurement. */
     private WarningLevel levelFor(Station s, double waterLevel, double precipitation) {
         if (waterLevel < 0) return WarningLevel.UNKNOWN;
         if (waterLevel >= s.getCriticalThreshold()) return WarningLevel.CRITICAL;
         if (waterLevel >= s.getWarningThreshold()) return WarningLevel.WARNING;
-        // Optionale Regel: starker Regen + Wasserstand nahe am Warnwert
+        // Additional rule: heavy rain and a water level close to the warning threshold
         if (precipitation >= 15.0 && waterLevel >= 0.8 * s.getWarningThreshold()) {
             return WarningLevel.WARNING;
         }
         return WarningLevel.NORMAL;
     }
 
-    /** Aktuelle Warnstufe der Station. */
+    /** Current warning level of the station. */
     public WarningLevel calculateWarningLevel(Station s) {
         return effectiveLevel(s, getLatestMeasurement(s));
     }
 
-    /** Letzte Messung mit der jetzt gültigen Warnstufe der Station, {@code null} ohne Messung. */
+    /** Latest measurement with the station's current warning level, {@code null} if there is none. */
     public Measurement getLatestWithEffectiveLevel(Station s) {
         Measurement m = getLatestMeasurement(s);
         return m == null ? null : m.withWarningLevel(effectiveLevel(s, m));
@@ -167,7 +171,7 @@ public class SimulationService {
                 && Duration.between(m.timestamp(), clock.instant()).toMillis() <= 3 * intervalMs;
     }
 
-    // ---------- Abfragen ----------
+    // ---------- Queries ----------
 
     public List<Station> getStations() {
         return stationRepository.findAll();
@@ -175,7 +179,7 @@ public class SimulationService {
 
     public List<Station> filterStations(String river, Boolean isActive, WarningLevel level) {
         List<Station> stations = stationRepository.findAll();
-        // neu berechnen: eine Messung kann seit dem letzten Simulationsschritt veraltet sein
+        // Recalculate: a measurement may have become outdated since the last simulation step
         stations.forEach(s -> s.setWarningLevel(calculateWarningLevel(s)));
         return stations.stream()
                 .filter(s -> river == null || river.equalsIgnoreCase(s.getRiver()))
@@ -199,7 +203,7 @@ public class SimulationService {
                 .filter(m -> to == null || !m.timestamp().isAfter(to))
                 .filter(m -> level == null || m.warningLevel() == level)
                 .toList();
-        // limit: die neuesten N Einträge (Reihenfolge bleibt aufsteigend)
+        // limit: the newest N entries (order stays ascending)
         if (limit != null && limit < result.size()) {
             result = result.subList(result.size() - limit, result.size());
         }
@@ -234,7 +238,8 @@ public class SimulationService {
 
     public Station addStation(Station station) {
         if (station.getStatus() == null) station.setStatus(StationStatus.ACTIVE);
-        station.setWarningLevel(calculateWarningLevel(station)); // UNKNOWN, da noch keine Messung
+        // UNKNOWN because there is no measurement yet
+        station.setWarningLevel(calculateWarningLevel(station));
         return stationRepository.save(station);
     }
 
@@ -261,7 +266,7 @@ public class SimulationService {
         return stationRepository.count();
     }
 
-    // ---------- Startdaten ----------
+    // ---------- Initial data ----------
 
     public List<Station> generateStations() {
         List<Station> generated = new ArrayList<>();
@@ -289,7 +294,7 @@ public class SimulationService {
         return generated;
     }
 
-    // ---------- Hilfsmethoden ----------
+    // ---------- Helper methods ----------
 
     private static double round(double v, int digits) {
         double f = Math.pow(10, digits);

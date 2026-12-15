@@ -12,8 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Speichert neue Messungen und verteilt sie an alle aktiven Abonnenten.
- * Kennt kein gRPC und startet keine eigene Simulation.
+ * Stores new measurements and distributes them to all active subscribers.
+ * Knows nothing about gRPC and does not start a simulation of its own.
  */
 @Component
 public class MeasurementFeed {
@@ -28,9 +28,9 @@ public class MeasurementFeed {
     }
 
     /**
-     * Speichern und Verteilen sind gegenüber {@link #subscribe} atomar: Ein Abonnent
-     * erhält genau die Messungen, die nach seiner Registrierung gespeichert wurden.
-     * Listener dürfen daher nicht blockieren.
+     * Storing and distributing are atomic with respect to {@link #subscribe}: a subscriber
+     * receives exactly the matching measurements stored after its registration.
+     * Listeners must therefore not block.
      */
     public synchronized void record(Measurement m) {
         measurementRepository.add(m.stationId(), m);
@@ -39,14 +39,14 @@ public class MeasurementFeed {
             try {
                 s.listener.accept(m);
             } catch (RuntimeException e) {
-                // Ein fehlerhafter Abonnent darf weder Simulation noch andere Abonnenten stören
+                // A faulty subscriber must not disturb the simulation or other subscribers
                 log.warn("Abonnent wird nach Fehler entfernt", e);
                 s.close();
             }
         }
     }
 
-    /** @param warningLevel optionaler Filter, {@code null} = alle Warnstufen */
+    /** @param warningLevel optional filter, {@code null} = all warning levels */
     public synchronized Subscription subscribe(String stationId, WarningLevel warningLevel,
                                                Consumer<Measurement> listener) {
         Subscription s = new Subscription(stationId, warningLevel, listener);
@@ -74,7 +74,7 @@ public class MeasurementFeed {
                     && (warningLevel == null || warningLevel == m.warningLevel());
         }
 
-        /** Mehrfacher Aufruf ist erlaubt. */
+        /** May be called more than once. */
         @Override
         public void close() {
             subscriptions.remove(this);

@@ -13,7 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Kommentar: 404 - Station oder Ressource nicht gefunden
+    // 404 - station or resource not found
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    // Kommentar: 400 - Logische Fehler (z.B. from nach to, negatives Limit)
+    // 400 - logical errors (e.g. from after to, negative limit)
     @ExceptionHandler(InvalidInputException.class)
     public ResponseEntity<ErrorResponse> handleInvalidInput(InvalidInputException ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
-    // Kommentar: 400 - Typfehler beim Binding (z.B. ungültiges Datumsformat oder falsche Warnstufe)
+    // 400 - type errors during binding (e.g. invalid date format or unknown warning level)
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
         String msg = String.format("Ungültiger Wert '%s' für Parameter '%s'", ex.getValue(), ex.getName());
@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
-    // Kommentar: 404 / 409 etc. - Abfangen von Spring-eigenen ResponseStatusExceptions
+    // 404 / 409 etc. - handles Spring's own ResponseStatusExceptions
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).body(error);
     }
 
-    // Kommentar: 415 - Medientyp im Content-Type nicht unterstützt
+    // 415 - media type in the Content-Type header is not supported
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
@@ -74,7 +74,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(error);
     }
 
-    // Kommentar: 406 - Format im Accept-Header nicht unterstützt
+    // 406 - format in the Accept header is not supported
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<ErrorResponse> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
@@ -86,7 +86,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_ACCEPTABLE).body(error);
     }
 
-    // Kommentar: 500 - Generischer Fallback ohne Stacktrace nach außen zu geben
+    // 500 - generic fallback that does not expose a stack trace
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex, HttpServletRequest request) {
         ErrorResponse error = new ErrorResponse(
